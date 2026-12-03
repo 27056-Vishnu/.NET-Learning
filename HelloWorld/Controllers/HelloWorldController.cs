@@ -21,3 +21,9 @@ namespace HelloWorld.Controllers
         }
     }
 }
+
+/*
+ * So this is the file that handles the Routing [] -> Attributes , which map the type of the request.
+ * https://localhost:<Port-no>/api/HelloWorld/user/Vishnu
+ * /api/HelloWorld
+ */
