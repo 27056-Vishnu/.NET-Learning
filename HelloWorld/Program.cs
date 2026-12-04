@@ -1,11 +1,13 @@
 
+using HelloWorld.CustomMiddleware;
+
 namespace HelloWorld
 {
     public class Program
     {
         public static void Main(string[] args)
         {
-            var builder = WebApplication.CreateBuilder(args);
+            var builder = WebApplication.CreateBuilder(args); // Configure the kestral
 
             // Add services to the container.
 
@@ -21,14 +23,14 @@ namespace HelloWorld
                 app.MapOpenApi();
             }
 
-            app.UseHttpsRedirection();
+            app.UseHttpsRedirection(); // Build-in middleware used to redirect all the HTTP -> HTTPS request.
+            app.UseMiddleware<LoggingMiddleWare>(); // Custom middleware, useed to log
 
-            app.UseAuthorization();
+            app.UseAuthorization();// Build-in
 
+            app.MapControllers();// Map the respective Request to the controller
 
-            app.MapControllers();
-
-            app.Run();
+            app.Run();// Start the kestral
         }
     }
 }
