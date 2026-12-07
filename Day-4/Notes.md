@@ -1907,3 +1907,75 @@ Recommended- Development: Store secrets using .NET User Secrets rather than comm
 Remember: `launchSettings.json` is generally committed to source control, so never put actual sensitive API keys there if the file is shared with your team.
 
 You can use the same `IConfiguration` access code in Development, Staging, and Production. Only the source of the API key changes.
+
+## Approach 3 : Option pattern
+
+issues without Option pattern
+```
+{
+  "EmailSettings": {
+    "SmtpServer": "smtp.gmail.com",
+    "Port": 587,
+    "SenderEmail": "admin@test.com"
+  }
+}
+```
+
+String keys everywhere,
+Typos cause runtime bugs, ❌ Hard to maintain,
+
+❌ Not strongly typed
+
+```
+public class EmailService
+{
+    private readonly IConfiguration _configuration;
+
+    public EmailService(IConfiguration configuration)
+    {
+        _configuration = configuration;
+    }
+
+    public void Send()
+    {
+        string server =
+            _configuration["EmailSettings:SmtpServer"];
+
+        string port =
+            _configuration["EmailSettings:Port"];
+    }
+}
+```
+
+
+### How to implement it.
+
+```
+// New Class that have prop matchs to the appsettings key parametrs
+public class EmailSettings
+{
+    public string SmtpServer { get; set; }
+
+    public int Port { get; set; }
+
+    public string SenderEmail { get; set; }
+}
+```
+
+```
+// appsettings.json
+public class EmailSettings
+{
+    public string SmtpServer { get; set; }
+
+    public int Port { get; set; }
+
+    public string SenderEmail { get; set; }
+}
+```
+// Configuration in program.cs
+```
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings")
+);
+```
