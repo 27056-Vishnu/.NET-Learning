@@ -1979,3 +1979,13 @@ builder.Services.Configure<EmailSettings>(
     builder.Configuration.GetSection("EmailSettings")
 );
 ```
+<img width="717" height="781" alt="image" src="https://github.com/user-attachments/assets/555a0337-a608-4724-97ca-0b01ec62389d" />
+
+Why it IOption should be used , because the Configure<DatavaseSettings>() will store in IOption<> formate in the container
+<img width="729" height="399" alt="image" src="https://github.com/user-attachments/assets/2e621dd6-a77a-4df3-b3cf-222218072858" />
+
+### Other types Interface
+
+<img width="1018" height="296" alt="image" src="https://github.com/user-attachments/assets/97987dfd-f217-4e60-b9df-96064ecf7fb5" />
+
+
