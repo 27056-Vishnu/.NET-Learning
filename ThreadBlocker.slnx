@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Day-4/DependencyInjection/DependencyInjection.csproj" Id="b4a16868-f609-4c36-8985-a0af174f5bc9" />
+  <Project Path="Day-4/Logger/Logger.csproj" Id="19861e3e-3ff8-4316-ac81-f82d376aa977" />
   <Project Path="Day-4/RepositoryPattern_DI/RepositoryPattern_DI.csproj" Id="ce6edc7a-1f82-4a2c-bd08-9dfbd028f220" />
   <Project Path="HelloWorld/HelloWorld.csproj" />
   <Project Path="ThreadBlocker/ThreadBlocker.csproj" />
