@@ -5,6 +5,10 @@
   <Project Path="Day-5/AutoMapperDemo/AutoMapperDemo.csproj" Id="8e90011e-d823-463a-82d9-8168786f8eb8" />
   <Project Path="Day-5/ExceptionHandler/ExceptionHandler.csproj" Id="d6df6e87-84df-4a70-b660-6c60bc3ad738" />
   <Project Path="Day-6/ExternalApiCaller/ExternalApiCaller.csproj" Id="9ddfe399-c790-4e04-9aa1-64645402e335" />
+  <Project Path="Day-7/DockerDemo/DockerDemo.csproj" Id="3af83e87-748c-48f3-83f8-ef7f86fa3cdf" />
+  <Project Path="Day-9/TestApplication/ItemManagement.csproj" Id="13d6da7a-08c8-4f83-aee2-32d8ad14a34e" />
+  <Project Path="Day-9/WorkItem.Integration.Testing/WorkItem.Integration.Testing.csproj" Id="0a797104-8a1f-4bc5-893e-087719585aec" />
+  <Project Path="Day-9/WorkItem.Unit.Testing/WorkItem.Unit.Testing.csproj" Id="17bffdb4-851d-4c47-8d00-dafb42a5bfb1" />
   <Project Path="HelloWorld/HelloWorld.csproj" />
   <Project Path="ThreadBlocker/ThreadBlocker.csproj" />
 </Solution>

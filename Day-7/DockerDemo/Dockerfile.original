@@ -1,0 +1,20 @@
+# Fetching the build-in image for runtime.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Creates the /src directory inside the container if it doesn't exist. and Sets /src as the current working directory.
+WORKDIR /src
+# Copy the .csproj into the /src folder
+COPY DockerDemo.csproj .
+RUN dotnet restore
+# COPY [source] [destination]
+COPY . .
+RUN dotnet publish -c Release -o /app/publish
+# Fetch the runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+# Copy to the .app directory
+WORKDIR /app
+# Copt the build files to the /src folder
+COPY --from=build /app/publish .
+# Expose to the port 8080
+EXPOSE 8080
+
+ENTRYPOINT ["dotnet", "DockerDemo.dll"]

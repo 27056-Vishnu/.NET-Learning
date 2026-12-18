@@ -3,12 +3,9 @@ using ExceptionHandler.Models.Domain;
 using ExceptionHandler.Repository;
 using ExceptionHandler.Validatior;
 using Microsoft.AspNetCore.Mvc;
-using System.Net;
-using System.Net.Http;
 
 namespace ExceptionHandler.Controllers
 {
-
     [Route("api/[controller]")]
     [ApiController]
     public class ItemsController : ControllerBase

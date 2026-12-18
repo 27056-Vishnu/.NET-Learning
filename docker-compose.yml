@@ -1,0 +1,6 @@
+services:
+  dockerdemo:
+    image: dockerdemo
+    build:
+      context: ./Day-7/DockerDemo
+      dockerfile: Dockerfile
