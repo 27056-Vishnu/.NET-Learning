@@ -3,7 +3,9 @@
 # Filters are optional exact, case-sensitive matches combined with AND.
 # orderBy accepts name (default), family, or partNumber, case-insensitively.
 # descending defaults to false. take defaults to 1000 and must be between 1 and 1000.
-# Results are returned as an array; products with equal sort values are ordered by ID.
+# Results contain items and a continuationToken. Send that token with the same filters and
+# sort settings to get the next page; a null continuationToken means there are no more pages.
+# Products with equal sort values are ordered by ID.
 POST {{ProductManagement_HostAddress}}/v1/query-products
 Content-Type: application/json
 
@@ -12,6 +14,20 @@ Content-Type: application/json
   "orderBy": "name",
   "descending": false,
   "take": 100
+}
+
+###
+
+# Pass the prior response's continuationToken to continue the same query.
+POST {{ProductManagement_HostAddress}}/v1/query-products
+Content-Type: application/json
+
+{
+  "family": "Electronics",
+  "orderBy": "name",
+  "descending": false,
+  "take": 100,
+  "continuationToken": "<continuation-token>"
 }
 
 ###

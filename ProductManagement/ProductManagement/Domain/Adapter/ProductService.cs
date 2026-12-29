@@ -1,5 +1,7 @@
-﻿using MongoDB.Bson;
+﻿using System.Text.Json;
+using MongoDB.Bson;
 using ProductManagement.DateStore;
+using ProductManagement.Domain;
 using ProductManagement.Domain.Port;
 using ProductManagement.Models.Domain;
 using ProductManagement.Models.DTOs;
@@ -151,9 +153,108 @@ namespace ProductManagement.Domain.Adapter
             return _repository.GetByIdAsync(id);
         }
 
-        public Task<List<Product>> QueryProductsAsync(QueryProductsRequest request)
+        public async Task<QueryProductsResponse> QueryProductsAsync(QueryProductsRequest request)
         {
-            return _repository.QueryProductsAsync(request);
+            var orderBy = request.OrderBy.ToLowerInvariant();
+            var cursor = request.ContinuationToken == null
+                ? null
+                : DecodeContinuationToken(request.ContinuationToken, request, orderBy);
+            var page = await _repository.QueryProductsAsync(new ProductQueryCriteria
+            {
+                Name = request.Name,
+                Family = request.Family,
+                PartNumber = request.PartNumber,
+                OrderBy = orderBy,
+                Descending = request.Descending,
+                Take = request.Take,
+                Cursor = cursor
+            });
+
+            return new QueryProductsResponse
+            {
+                Items = page.Items,
+                ContinuationToken = page.HasMore
+                    ? CreateContinuationToken(request, orderBy, page.Items[^1])
+                    : null
+            };
+        }
+
+        private static ProductQueryCursor DecodeContinuationToken(
+            string token,
+            QueryProductsRequest request,
+            string orderBy)
+        {
+            ProductQueryCursor? cursor;
+            try
+            {
+                var base64 = token.Replace('-', '+').Replace('_', '/');
+                base64 = base64.PadRight((base64.Length + 3) / 4 * 4, '=');
+                cursor = JsonSerializer.Deserialize<ProductQueryCursor>(
+                    Convert.FromBase64String(base64));
+            }
+            catch (FormatException)
+            {
+                throw new InvalidContinuationTokenException();
+            }
+            catch (JsonException)
+            {
+                throw new InvalidContinuationTokenException();
+            }
+
+            if (cursor == null ||
+                cursor.Version != 1 ||
+                cursor.Name != request.Name ||
+                cursor.Family != request.Family ||
+                cursor.PartNumber != request.PartNumber ||
+                cursor.OrderBy != orderBy ||
+                cursor.Descending != request.Descending ||
+                (cursor.LastValue == null && orderBy != "family") ||
+                !IsValidObjectId(cursor.LastId))
+            {
+                throw new InvalidContinuationTokenException();
+            }
+
+            return cursor;
+        }
+
+        private static string CreateContinuationToken(
+            QueryProductsRequest request,
+            string orderBy,
+            Product lastProduct)
+        {
+            if (lastProduct.Id == null)
+                throw new InvalidOperationException("A product page cursor requires a product ID.");
+
+            var lastValue = orderBy switch
+            {
+                "name" => lastProduct.Name,
+                "family" => lastProduct.Family,
+                "partnumber" => lastProduct.PartNumber,
+                _ => throw new InvalidOperationException("Unsupported cursor sort field.")
+            };
+            var cursor = new ProductQueryCursor
+            {
+                Version = 1,
+                Name = request.Name,
+                Family = request.Family,
+                PartNumber = request.PartNumber,
+                OrderBy = orderBy,
+                Descending = request.Descending,
+                LastValue = lastValue,
+                LastId = lastProduct.Id
+            };
+
+            return Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(cursor))
+                .TrimEnd('=')
+                .Replace('+', '-')
+                .Replace('/', '_');
+        }
+
+        private static bool IsValidObjectId(string? id)
+        {
+            return id != null &&
+                id.Length == 24 &&
+                id.All(Uri.IsHexDigit);
         }
     }
 }

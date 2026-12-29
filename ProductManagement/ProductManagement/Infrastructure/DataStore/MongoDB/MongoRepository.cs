@@ -23,35 +23,96 @@ namespace ProductManagement.Infrastructure.DataStore.MongoDB
                 .ToListAsync();
         }
 
-        public async Task<List<Product>> QueryProductsAsync(QueryProductsRequest request)
+        public async Task<QueryProductsPage> QueryProductsAsync(ProductQueryCriteria criteria)
         {
-            if (request.Take < 1 || request.Take > 1000)
-                throw new ArgumentOutOfRangeException(nameof(request), "Take must be between 1 and 1000.");
+            if (criteria.Take < 1 || criteria.Take > 1000)
+                throw new ArgumentOutOfRangeException(nameof(criteria), "Take must be between 1 and 1000.");
 
             var filters = new List<FilterDefinition<Product>>();
             var filterBuilder = Builders<Product>.Filter;
-            if (request.Name != null)
-                filters.Add(filterBuilder.Eq(p => p.Name, request.Name));
-            if (request.Family != null)
-                filters.Add(filterBuilder.Eq(p => p.Family, request.Family));
-            if (request.PartNumber != null)
-                filters.Add(filterBuilder.Eq(p => p.PartNumber, request.PartNumber));
+            if (criteria.Name != null)
+                filters.Add(filterBuilder.Eq(p => p.Name, criteria.Name));
+            if (criteria.Family != null)
+                filters.Add(filterBuilder.Eq(p => p.Family, criteria.Family));
+            if (criteria.PartNumber != null)
+                filters.Add(filterBuilder.Eq(p => p.PartNumber, criteria.PartNumber));
 
             var sortBuilder = Builders<Product>.Sort;
-            SortDefinition<Product> sort = request.OrderBy?.ToLowerInvariant() switch
+            SortDefinition<Product> sort = criteria.OrderBy switch
             {
-                "name" => request.Descending ? sortBuilder.Descending(p => p.Name) : sortBuilder.Ascending(p => p.Name),
-                "family" => request.Descending ? sortBuilder.Descending(p => p.Family) : sortBuilder.Ascending(p => p.Family),
-                "partnumber" => request.Descending ? sortBuilder.Descending(p => p.PartNumber) : sortBuilder.Ascending(p => p.PartNumber),
-                _ => throw new ArgumentException("OrderBy must be name, family, or partNumber.", nameof(request))
+                "name" => criteria.Descending ? sortBuilder.Descending(p => p.Name) : sortBuilder.Ascending(p => p.Name),
+                "family" => criteria.Descending ? sortBuilder.Descending(p => p.Family) : sortBuilder.Ascending(p => p.Family),
+                "partnumber" => criteria.Descending ? sortBuilder.Descending(p => p.PartNumber) : sortBuilder.Ascending(p => p.PartNumber),
+                _ => throw new ArgumentException("OrderBy must be name, family, or partNumber.", nameof(criteria))
             };
 
             var filter = filters.Count == 0 ? filterBuilder.Empty : filterBuilder.And(filters);
-            return await _products
+            if (criteria.Cursor != null)
+            {
+                filter = filterBuilder.And(
+                    filter,
+                    BuildCursorFilter(criteria.Cursor, criteria.OrderBy, criteria.Descending));
+            }
+
+            var products = await _products
                 .Find(filter)
                 .Sort(sortBuilder.Combine(sort, sortBuilder.Ascending(p => p.Id)))
-                .Limit(request.Take)
+                .Limit(criteria.Take + 1)
                 .ToListAsync();
+
+            var hasMore = products.Count > criteria.Take;
+            if (hasMore)
+                products.RemoveAt(products.Count - 1);
+
+            return new QueryProductsPage
+            {
+                Items = products,
+                HasMore = hasMore
+            };
+        }
+
+        private static FilterDefinition<Product> BuildCursorFilter(
+            ProductQueryCursor cursor,
+            string orderBy,
+            bool descending)
+        {
+            var filterBuilder = Builders<Product>.Filter;
+            var field = orderBy switch
+            {
+                "name" => "name",
+                "family" => "family",
+                "partnumber" => "partNumber",
+                _ => throw new InvalidOperationException("Unsupported cursor sort field.")
+            };
+
+            var sameSortValue = cursor.LastValue == null
+                ? new BsonDocumentFilterDefinition<Product>(new BsonDocument(field, BsonNull.Value))
+                : new BsonDocumentFilterDefinition<Product>(
+                    new BsonDocument(field, cursor.LastValue));
+            var sameValueWithLaterId = filterBuilder.And(
+                sameSortValue,
+                filterBuilder.Gt(product => product.Id, cursor.LastId));
+
+            if (cursor.LastValue == null)
+            {
+                if (descending)
+                    return sameValueWithLaterId;
+
+                var nonNullValues = new BsonDocumentFilterDefinition<Product>(
+                    new BsonDocument(field, new BsonDocument("$ne", BsonNull.Value)));
+                return filterBuilder.Or(nonNullValues, sameValueWithLaterId);
+            }
+
+            var primaryComparison = new BsonDocumentFilterDefinition<Product>(
+                new BsonDocument(field, new BsonDocument(descending ? "$lt" : "$gt", cursor.LastValue)));
+            if (descending && orderBy == "family")
+            {
+                var nullValues = new BsonDocumentFilterDefinition<Product>(
+                    new BsonDocument(field, BsonNull.Value));
+                primaryComparison = (BsonDocumentFilterDefinition<Product>)filterBuilder.Or(primaryComparison, nullValues);
+            }
+
+            return filterBuilder.Or(primaryComparison, sameValueWithLaterId);
         }
 
         // GET BY ID

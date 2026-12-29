@@ -7,6 +7,6 @@ namespace ProductManagement.Domain.Port
         Task<BulkCreateProductResponse> BulkCreateProductsAsync(List<CreateProductRequest> requests);
         Task<BulkUpdateProductResponse> BulkUpdateProductsAsync(List<UpdateProductRequest?> requests);
         Task<Product?> GetByIdAsync(string id);
-        Task<List<Product>> QueryProductsAsync(QueryProductsRequest request);
+        Task<QueryProductsResponse> QueryProductsAsync(QueryProductsRequest request);
     }
 }

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using ProductManagement.DateStore;
+using ProductManagement.Domain;
 using ProductManagement.Domain.Adapter;
 using ProductManagement.Domain.Port;
 using ProductManagement.Models.DTOs;
@@ -49,8 +50,15 @@ namespace ProductManagement.Controllers
                 return BadRequest("OrderBy must be name, family, or partNumber.");
             }
 
-            var products = await _productService.QueryProductsAsync(request);
-            return Ok(products);
+            try
+            {
+                var products = await _productService.QueryProductsAsync(request);
+                return Ok(products);
+            }
+            catch (InvalidContinuationTokenException)
+            {
+                return BadRequest("ContinuationToken is invalid or does not match the query.");
+            }
         }
 
         [HttpPost("/v1/update-products")]

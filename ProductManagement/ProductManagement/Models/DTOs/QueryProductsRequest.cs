@@ -8,5 +8,6 @@ namespace ProductManagement.Models.DTOs
         public string OrderBy { get; set; } = "name";
         public bool Descending { get; set; }
         public int Take { get; set; } = 1000;
+        public string? ContinuationToken { get; set; }
     }
 }
