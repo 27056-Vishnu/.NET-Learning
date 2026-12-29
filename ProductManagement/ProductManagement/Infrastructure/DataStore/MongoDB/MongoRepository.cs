@@ -1,6 +1,7 @@
 ﻿using MongoDB.Bson;
 using MongoDB.Driver;
 using ProductManagement.DateStore;
+using ProductManagement.Models.Domain;
 using ProductManagement.Models.DTOs;
 
 namespace ProductManagement.Infrastructure.DataStore.MongoDB
@@ -64,6 +65,62 @@ namespace ProductManagement.Infrastructure.DataStore.MongoDB
             var result = await _products.UpdateOneAsync(filter, update);
 
             return result.MatchedCount > 0;
+        }
+
+        public async Task<ProductUpdateResult> UpdatePartialAsync(UpdateProductRequest request)
+        {
+            if (!ObjectId.TryParse(request.Id, out _))
+            {
+                return ProductUpdateResult.NotFound;
+            }
+
+            var updates = new List<UpdateDefinition<Product>>();
+            var builder = Builders<Product>.Update;
+
+            if (request.Name != null)
+                updates.Add(builder.Set(p => p.Name, request.Name));
+            if (request.PartNumber != null)
+                updates.Add(builder.Set(p => p.PartNumber, request.PartNumber));
+            if (request.Family != null)
+                updates.Add(builder.Set(p => p.Family, request.Family));
+            if (request.Workspace != null)
+                updates.Add(builder.Set(p => p.Workspace, request.Workspace));
+
+            if (request.Keywords != null)
+            {
+                if (request.Replace)
+                    updates.Add(builder.Set(p => p.Keywords, request.Keywords));
+                else if (request.Keywords.Count > 0)
+                    updates.Add(builder.AddToSetEach(p => p.Keywords, request.Keywords));
+            }
+
+            if (request.Properties != null)
+            {
+                if (request.Replace)
+                {
+                    updates.Add(builder.Set(p => p.Properties, request.Properties));
+                }
+                else
+                {
+                    foreach (var property in request.Properties)
+                        updates.Add(builder.Set("properties." + property.Key, property.Value));
+                }
+            }
+
+            updates.Add(builder.Set(p => p.UpdatedAt, DateTime.UtcNow));
+            try
+            {
+                var result = await _products.UpdateOneAsync(
+                    p => p.Id == request.Id,
+                    builder.Combine(updates));
+
+                return result.MatchedCount > 0 ? ProductUpdateResult.Updated : ProductUpdateResult.NotFound;
+            }
+            catch (MongoWriteException ex) when (
+                ex.WriteError?.Category == ServerErrorCategory.DuplicateKey && ex.WriteConcernError == null)
+            {
+                return ProductUpdateResult.DuplicateKey;
+            }
         }
 
         // DELETE

@@ -29,6 +29,29 @@ namespace ProductManagement.Controllers
             return Ok(product);
         }
 
+        [HttpPost("/v1/update-products")]
+        public async Task<IActionResult> BulkUpdate([FromBody] List<UpdateProductRequest?> requests)
+        {
+            if (requests == null || requests.Count == 0)
+            {
+                return BadRequest("Product list cannot be empty.");
+            }
+
+            if (requests.Count > 100)
+            {
+                return BadRequest("Maximum 100 products per request.");
+            }
+
+            var result = await _productService.BulkUpdateProductsAsync(requests);
+
+            if (result.Updated.Count > 0)
+            {
+                return Ok(result);
+            }
+
+            return UnprocessableEntity(result);
+        }
+
         [HttpPost("/v1/products")]
         public async Task<IActionResult> BulkCreate([FromBody] List<CreateProductRequest> requests)
         {

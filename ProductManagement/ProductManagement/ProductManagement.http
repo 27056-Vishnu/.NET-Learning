@@ -4,3 +4,26 @@ GET {{ProductManagement_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+# Replace the example ID with an existing product ID. Each item has its own replace flag.
+# Omitted or null fields are unchanged. With replace=false (the default), keywords are
+# added without duplicates and properties are merged by key. With replace=true, supplied
+# keywords and properties replace their entire collections; empty collections clear them.
+# Property keys cannot contain dots or null characters or start with '$'.
+# Results contain updated and failed items with their original indexes. A batch with at
+# least one update returns 200; an entirely unsuccessful batch returns 422. Empty batches
+# and batches over 100 items return 400. Items are processed in request order.
+POST {{ProductManagement_HostAddress}}/v1/update-products
+Content-Type: application/json
+
+[
+  {
+    "id": "507f1f77bcf86cd799439011",
+    "name": "Updated product",
+    "keywords": ["new-keyword"],
+    "properties": { "color": "blue" },
+    "replace": false
+  }
+]
+
+###
