@@ -150,5 +150,10 @@ namespace ProductManagement.Domain.Adapter
         {
             return _repository.GetByIdAsync(id);
         }
+
+        public Task<List<Product>> QueryProductsAsync(QueryProductsRequest request)
+        {
+            return _repository.QueryProductsAsync(request);
+        }
     }
 }

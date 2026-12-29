@@ -7,6 +7,7 @@ namespace ProductManagement.DateStore
     {
         Task<List<Product>> GetAllAsync();
         Task<Product?> GetByIdAsync(string id);
+        Task<List<Product>> QueryProductsAsync(QueryProductsRequest request);
         Task<Product> CreateAsync(Product product);
         Task<bool> UpdateAsync(string id, Product product);
         Task<ProductUpdateResult> UpdatePartialAsync(UpdateProductRequest request);

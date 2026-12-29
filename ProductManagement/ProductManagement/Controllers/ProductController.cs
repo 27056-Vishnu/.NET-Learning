@@ -29,6 +29,30 @@ namespace ProductManagement.Controllers
             return Ok(product);
         }
 
+        [HttpPost("/v1/query-products")]
+        public async Task<IActionResult> QueryProducts([FromBody] QueryProductsRequest request)
+        {
+            if (request == null)
+            {
+                return BadRequest("A query request is required.");
+            }
+
+            if (request.Take < 1 || request.Take > 1000)
+            {
+                return BadRequest("Take must be between 1 and 1000.");
+            }
+
+            if (!string.Equals(request.OrderBy, "name", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(request.OrderBy, "family", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(request.OrderBy, "partNumber", StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest("OrderBy must be name, family, or partNumber.");
+            }
+
+            var products = await _productService.QueryProductsAsync(request);
+            return Ok(products);
+        }
+
         [HttpPost("/v1/update-products")]
         public async Task<IActionResult> BulkUpdate([FromBody] List<UpdateProductRequest?> requests)
         {

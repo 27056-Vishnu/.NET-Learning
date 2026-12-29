@@ -23,6 +23,37 @@ namespace ProductManagement.Infrastructure.DataStore.MongoDB
                 .ToListAsync();
         }
 
+        public async Task<List<Product>> QueryProductsAsync(QueryProductsRequest request)
+        {
+            if (request.Take < 1 || request.Take > 1000)
+                throw new ArgumentOutOfRangeException(nameof(request), "Take must be between 1 and 1000.");
+
+            var filters = new List<FilterDefinition<Product>>();
+            var filterBuilder = Builders<Product>.Filter;
+            if (request.Name != null)
+                filters.Add(filterBuilder.Eq(p => p.Name, request.Name));
+            if (request.Family != null)
+                filters.Add(filterBuilder.Eq(p => p.Family, request.Family));
+            if (request.PartNumber != null)
+                filters.Add(filterBuilder.Eq(p => p.PartNumber, request.PartNumber));
+
+            var sortBuilder = Builders<Product>.Sort;
+            SortDefinition<Product> sort = request.OrderBy?.ToLowerInvariant() switch
+            {
+                "name" => request.Descending ? sortBuilder.Descending(p => p.Name) : sortBuilder.Ascending(p => p.Name),
+                "family" => request.Descending ? sortBuilder.Descending(p => p.Family) : sortBuilder.Ascending(p => p.Family),
+                "partnumber" => request.Descending ? sortBuilder.Descending(p => p.PartNumber) : sortBuilder.Ascending(p => p.PartNumber),
+                _ => throw new ArgumentException("OrderBy must be name, family, or partNumber.", nameof(request))
+            };
+
+            var filter = filters.Count == 0 ? filterBuilder.Empty : filterBuilder.And(filters);
+            return await _products
+                .Find(filter)
+                .Sort(sortBuilder.Combine(sort, sortBuilder.Ascending(p => p.Id)))
+                .Limit(request.Take)
+                .ToListAsync();
+        }
+
         // GET BY ID
         public async Task<Product?> GetByIdAsync(string id)
         {
