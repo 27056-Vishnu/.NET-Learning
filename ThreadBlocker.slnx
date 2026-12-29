@@ -10,5 +10,6 @@
   <Project Path="Day-9/WorkItem.Integration.Testing/WorkItem.Integration.Testing.csproj" Id="0a797104-8a1f-4bc5-893e-087719585aec" />
   <Project Path="Day-9/WorkItem.Unit.Testing/WorkItem.Unit.Testing.csproj" Id="17bffdb4-851d-4c47-8d00-dafb42a5bfb1" />
   <Project Path="HelloWorld/HelloWorld.csproj" />
+  <Project Path="ProductManagement/ProductManagement/ProductManagement.csproj" Id="aaa68707-5fbb-4dbd-ae3b-53f9243612a2" />
   <Project Path="ThreadBlocker/ThreadBlocker.csproj" />
 </Solution>

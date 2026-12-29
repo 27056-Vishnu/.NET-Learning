@@ -1,4 +1,6 @@
+using ItemManagement.Models.Domain;
 using ItemManagement.Repository;
+using MongoDB.Driver;
 
 namespace TestApplication
 {
@@ -13,6 +15,32 @@ namespace TestApplication
             builder.Services.AddControllers();
             builder.Services.AddSingleton<IWorkItemRepository, WorkItemRepository>();
             builder.Services.AddSwaggerGen();
+
+            // MongoDB Configuration
+            builder.Services.AddSingleton<IMongoClient>(sp =>
+            {
+                var connectionString = builder.Configuration[
+                    "MongoDbSettings:ConnectionString"];
+
+                return new MongoClient(connectionString);
+            });
+
+            builder.Services.AddSingleton<IMongoCollection<WorkItem>>(sp =>
+            {
+                var client = sp.GetRequiredService<IMongoClient>();
+
+                var databaseName = builder.Configuration[
+                    "MongoDbSettings:DatabaseName"];
+
+                var collectionName = builder.Configuration[
+                    "MongoDbSettings:CollectionName"];
+
+                var database = client.GetDatabase(databaseName);
+
+                return database.GetCollection<WorkItem>(collectionName);
+            });
+
+
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.

@@ -1,15 +1,73 @@
 ﻿using ItemManagement.Models.Domain;
 using ItemManagement.Models.Enums;
+using MongoDB.Driver;
 
 namespace ItemManagement.Repository
 {
+
     public class WorkItemRepository : IWorkItemRepository
     {
-        private readonly List<WorkItem> _workItems;
+        private readonly IMongoCollection<WorkItem> _collection;
 
-        public WorkItemRepository()
+        public WorkItemRepository(IMongoCollection<WorkItem> collection)
         {
-            _workItems = new(){
+            _collection = collection;
+        }
+
+        public async Task<List<WorkItem>> GetAll()
+        {
+            return await _collection
+                .Find(_ => true)
+                .ToListAsync();
+        }
+
+        public async Task<WorkItem?> GetById(string id)
+        {
+            return await _collection
+                .Find(x => x.Id == id)
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<WorkItem> Add(WorkItem workItem)
+        {
+            await _collection.InsertOneAsync(workItem);
+            return workItem;
+        }
+
+        public async Task<bool> Update(WorkItem workItem)
+        {
+            var update = Builders<WorkItem>.Update
+                .Set(x => x.Title, workItem.Title)
+                .Set(x => x.Description, workItem.Description)
+                .Set(x => x.Priority, workItem.Priority)
+                .Set(x => x.DueDate, workItem.DueDate);
+
+            var result = await _collection.UpdateOneAsync(
+                x => x.Id == workItem.Id,
+                update
+            );
+
+            return result.MatchedCount > 0;
+        }
+
+        public async Task<bool> Delete(string id)
+        {
+            var result = await _collection.DeleteOneAsync(
+                x => x.Id == id
+            );
+
+            return result.DeletedCount > 0;
+        }
+    }
+
+}
+
+
+
+/*
+ *    Sample data for testing purposes:  
+ *      
+ *      _workItems = new(){
     new WorkItem
     {
         Id = 1,
@@ -101,55 +159,5 @@ namespace ItemManagement.Repository
         Status = WorkItemStatus.Completed
     }
 };
-
-        }
-
-        private int _nextId = 1;
-
-        public List<WorkItem> GetAll()
-        {
-            return _workItems;
-        }
-
-        public WorkItem? GetById(int id)
-        {
-            return _workItems.FirstOrDefault(x => x.Id == id);
-        }
-
-        public WorkItem Add(WorkItem workItem)
-        {
-            workItem.Id = _nextId++;
-
-            _workItems.Add(workItem);
-
-            return workItem;
-        }
-
-        public bool Update(WorkItem workItem)
-        {
-            var existingItem = GetById(workItem.Id);
-
-            if (existingItem == null)
-                return false;
-
-            existingItem.Title = workItem.Title;
-            existingItem.Description = workItem.Description;
-            existingItem.Priority = workItem.Priority;
-            existingItem.DueDate = workItem.DueDate;
-
-            return true;
-        }
-
-        public bool Delete(int id)
-        {
-            var item = GetById(id);
-
-            if (item == null)
-                return false;
-
-            _workItems.Remove(item);
-
-            return true;
-        }
-    }
-}
+ 
+ */

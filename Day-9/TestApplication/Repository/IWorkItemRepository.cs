@@ -1,17 +1,17 @@
 ﻿using ItemManagement.Models.Domain;
 
 namespace ItemManagement.Repository
-{
-    public interface IWorkItemRepository
+{    public interface IWorkItemRepository
     {
-        List<WorkItem> GetAll();
+        Task<List<WorkItem>> GetAll();
 
-        WorkItem? GetById(int id);
+        Task<WorkItem?> GetById(string id);
 
-        WorkItem Add(WorkItem workItem);
+        Task<WorkItem> Add(WorkItem workItem);
 
-        bool Update(WorkItem workItem);
+        Task<bool> Update(WorkItem workItem);
 
-        bool Delete(int id);
+        Task<bool> Delete(string id);
     }
+
 }

@@ -18,7 +18,7 @@ namespace TestApplication.Controllers
         }
 
         [HttpPost]
-        public IActionResult CreateWorkItem(CreateWorkItemDto dto)
+        public async Task<IActionResult> CreateWorkItem(CreateWorkItemDto dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Title))
                 return BadRequest("Title cannot be empty.");
@@ -35,7 +35,7 @@ namespace TestApplication.Controllers
                 Status = WorkItemStatus.Pending
             };
 
-            _repository.Add(workItem);
+            await _repository.Add(workItem);
 
             return CreatedAtAction(
                 nameof(GetWorkItemById),
@@ -44,17 +44,17 @@ namespace TestApplication.Controllers
         }
 
         [HttpGet]
-        public IActionResult GetAllWorkItems()
+        public async Task<IActionResult> GetAllWorkItems()
         {
-            var items = _repository.GetAll();
+            var items =await _repository.GetAll();
 
             return Ok(items);
         }
 
         [HttpGet("{id}")]
-        public IActionResult GetWorkItemById([FromRoute] int id)
+        public async Task<IActionResult> GetWorkItemById([FromRoute] string id)
         {
-            var item = _repository.GetById(id);
+            var item =await _repository.GetById(id);
 
             if (item == null)
                 return NotFound("Work item not found.");
@@ -63,8 +63,8 @@ namespace TestApplication.Controllers
         }
 
         [HttpPut("{id}")]
-        public IActionResult UpdateWorkItem(
-            [FromRoute] int id,
+        public async Task<IActionResult> UpdateWorkItem(
+            [FromRoute] string id,
             UpdateWorkItemDto dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Title))
@@ -76,7 +76,7 @@ namespace TestApplication.Controllers
             if (dto.Priority < 1 || dto.Priority > 5)
                 return BadRequest("Priority must be between 1 and 5.");
 
-            var item = _repository.GetById(id);
+            var item = await _repository.GetById(id);
 
             if (item == null)
                 return NotFound("Work item not found.");
@@ -86,17 +86,17 @@ namespace TestApplication.Controllers
             item.Priority = dto.Priority;
             item.DueDate = dto.DueDate;
 
-            _repository.Update(item);
+            await _repository.Update(item);
 
             return Ok(item);
         }
 
         [HttpPatch("{id}/status")]
-        public IActionResult ChangeStatus(
-            int id,
+        public async Task<IActionResult> ChangeStatus(
+            [FromRoute] string id,
             UpdateStatusDto dto)
         {
-            var item = _repository.GetById(id);
+            var item = await _repository.GetById(id);
 
             if (item == null)
                 return NotFound("Work item not found.");
@@ -117,9 +117,9 @@ namespace TestApplication.Controllers
         }
 
         [HttpDelete("{id}")]
-        public IActionResult DeleteWorkItem(int id)
+        public async Task<IActionResult> DeleteWorkItem([FromRoute] string id)
         {
-            bool deleted = _repository.Delete(id);
+            bool deleted = await _repository.Delete(id);
 
             if (!deleted)
                 return NotFound("Work item not found.");
@@ -128,9 +128,9 @@ namespace TestApplication.Controllers
         }
 
         [HttpGet("filter/status")]
-        public IActionResult FilterByStatus(WorkItemStatus status)
+        public async Task<IActionResult> FilterByStatus(WorkItemStatus status)
         {
-            var items = _repository.GetAll()
+            var items = (await _repository.GetAll())
                 .Where(x => x.Status == status)
                 .ToList();
 
@@ -143,12 +143,12 @@ namespace TestApplication.Controllers
         }
 
         [HttpGet("filter/priority")]
-        public IActionResult FilterByPriority(int priority)
+        public async Task<IActionResult> FilterByPriority(int priority)
         {
             if (priority < 1 || priority > 5)
                 return BadRequest("Priority must be between 1 and 5.");
 
-            var items = _repository.GetAll()
+            var items = (await _repository.GetAll())
                 .Where(x => x.Priority == priority)
                 .ToList();
 
